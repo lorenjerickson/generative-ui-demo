@@ -23,3 +23,21 @@ This is a vite library-mode project that encapsulates and exports ALL aspects of
 Implement a bright, happy tailwindcss theme and use it consistently across all packages.
 
 ---
+
+when an AI request is made, instruct the service to return a shortlist of next best actions based on the generated response. When the response is received represent those actions as buttons below the response. clicking on a button composes a relevant prompt to explore the recommended action and continues the conversation.
+
+---
+
+this is fine, but it feels like just a skin layered over any of a dozen AI chat interfaces. I'm after an experience that is more like turbotax, where a question is asked along with some supporting material, and a list of selections is offered. I would want the user to be able to provide a free-form answer to almost any question if the offered selections don't match what they want, but the intent should be to answer the question being asked. Remodel the user experience to focus on a question/answer format. It's okay to provide a little positive feedback along the way, but don't overdo it. Not every answer needs a "hey, that's a great idea" response. Again, the collective answers given should be considered when deciding which next question to ask.
+
+---
+
+change the user experience to start with a free text question asking the user to describe the type of vacation they want, then use that reponse to compose the next best question, also allow the user enter a "something else" free text response to any question asked
+
+---
+
+instead of just showing the list of user choices in the sidebar, update the sidebar with a narrative description of the user's vacation distilled from all the choices they've made through the process. Highlight phrases in the description that relate to specific choices
+
+---
+
+the color contrast seems a little weak in places. use more saturated or darker versions of the color palette to improve this.

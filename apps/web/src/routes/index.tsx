@@ -115,17 +115,17 @@ function Index() {
             <div className="flex flex-1 flex-col p-6 max-w-3xl mx-auto w-full md:border-r border-brand-100 h-full">
                 <div className="mb-8">
                     <h1 className="text-3xl font-bold text-brand-900 tracking-tight">Plan Your Vacation 🏖️</h1>
-                    <p className="text-brand-500 text-sm mt-1">Answer a few questions and we'll build your perfect trip.</p>
+                    <p className="text-brand-700 text-sm mt-1">Answer a few questions and we'll build your perfect trip.</p>
                 </div>
 
                 <div className="flex-1 overflow-y-auto min-h-0 pr-2">
                     {/* Initial Free-Text Prompt */}
                     {!initialPromptDone && (
-                        <div ref={questionRef} className="bg-brand-50/30 rounded-2xl border border-brand-100 p-6 shadow-sm">
+                        <div ref={questionRef} className="bg-brand-50/30 rounded-2xl border border-brand-200 p-6 shadow-sm">
                             <h2 className="text-xl font-semibold text-brand-900 mb-2">
                                 Tell us about your dream vacation
                             </h2>
-                            <p className="text-sm text-brand-500 mb-5 leading-relaxed">
+                            <p className="text-sm text-brand-700 mb-5 leading-relaxed">
                                 Describe the kind of trip you're imagining — where you'd like to go, what you'd like to do, or just the vibe you're after.
                             </p>
                             <form onSubmit={handleInitialSubmit}>
@@ -135,7 +135,7 @@ function Index() {
                                     placeholder='e.g. "A relaxing week at the beach with the kids" or "An adventurous hiking trip in Europe"'
                                     rows={3}
                                     disabled={isLoading}
-                                    className="w-full rounded-xl border border-brand-200 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent bg-white text-brand-800 placeholder:text-brand-300 resize-none mb-4"
+                                    className="w-full rounded-xl border border-brand-300 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent bg-white text-brand-900 placeholder:text-brand-400 resize-none mb-4"
                                 />
                                 <Button
                                     type="submit"
@@ -161,10 +161,10 @@ function Index() {
                                         {i + 1}
                                     </div>
                                     <div className="flex-1 min-w-0">
-                                        <p className="text-xs text-brand-400 leading-tight">{qa.question}</p>
+                                        <p className="text-xs text-brand-600 leading-tight">{qa.question}</p>
                                         <p className="text-sm font-medium text-brand-800 mt-0.5">{qa.answer}</p>
                                     </div>
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-brand-400 shrink-0 mt-1">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-brand-600 shrink-0 mt-1">
                                         <polyline points="20 6 9 17 4 12" />
                                     </svg>
                                 </div>
@@ -175,8 +175,8 @@ function Index() {
                     {/* Current Question Card */}
                     <div ref={questionRef}>
                         {isLoading && (
-                            <div className="bg-brand-50/50 rounded-2xl border border-brand-100 p-8 text-center">
-                                <div className="inline-flex items-center gap-2 text-brand-400">
+                            <div className="bg-brand-50/50 rounded-2xl border border-brand-200 p-8 text-center">
+                                <div className="inline-flex items-center gap-2 text-brand-600">
                                     <svg className="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                                         <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                                         <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
@@ -187,10 +187,10 @@ function Index() {
                         )}
 
                         {!isLoading && currentQuestion && (
-                            <div className="bg-brand-50/30 rounded-2xl border border-brand-100 p-6 shadow-sm">
+                            <div className="bg-brand-50/30 rounded-2xl border border-brand-200 p-6 shadow-sm">
                                 {/* Question number */}
                                 <div className="flex items-center gap-2 mb-4">
-                                    <span className="text-xs font-medium text-brand-400 uppercase tracking-wider">
+                                    <span className="text-xs font-medium text-brand-600 uppercase tracking-wider">
                                         Question {completedQA.length + 1}
                                     </span>
                                 </div>
@@ -202,7 +202,7 @@ function Index() {
 
                                 {/* Context */}
                                 {currentQuestion.context && (
-                                    <p className="text-sm text-brand-500 mb-5 leading-relaxed">
+                                    <p className="text-sm text-brand-700 mb-5 leading-relaxed">
                                         {currentQuestion.context}
                                     </p>
                                 )}
@@ -220,13 +220,13 @@ function Index() {
                                             onDoubleClick={() => handleAnswer(option)}
                                             className={`w-full text-left px-4 py-3 rounded-xl border text-sm transition-all ${selectedOption === option
                                                 ? 'border-brand-500 bg-brand-50 text-brand-900 ring-2 ring-brand-500/20'
-                                                : 'border-brand-100 bg-white text-brand-700 hover:border-brand-300 hover:bg-brand-50/50'
+                                                : 'border-brand-200 bg-white text-brand-800 hover:border-brand-400 hover:bg-brand-50/50'
                                                 }`}
                                         >
                                             <div className="flex items-center gap-3">
                                                 <div className={`w-4 h-4 rounded-full border-2 shrink-0 transition-all ${selectedOption === option
                                                     ? 'border-brand-500 bg-brand-500'
-                                                    : 'border-brand-300'
+                                                    : 'border-brand-400'
                                                     }`}>
                                                     {selectedOption === option && (
                                                         <div className="w-full h-full flex items-center justify-center">
@@ -247,13 +247,13 @@ function Index() {
                                         }}
                                         className={`w-full text-left px-4 py-3 rounded-xl border text-sm transition-all ${showSomethingElse
                                             ? 'border-brand-500 bg-brand-50 text-brand-900 ring-2 ring-brand-500/20'
-                                            : 'border-brand-100 bg-white text-brand-700 hover:border-brand-300 hover:bg-brand-50/50'
+                                            : 'border-brand-200 bg-white text-brand-800 hover:border-brand-400 hover:bg-brand-50/50'
                                             }`}
                                     >
                                         <div className="flex items-center gap-3">
                                             <div className={`w-4 h-4 rounded-full border-2 shrink-0 transition-all ${showSomethingElse
                                                 ? 'border-brand-500 bg-brand-500'
-                                                : 'border-brand-300'
+                                                : 'border-brand-400'
                                                 }`}>
                                                 {showSomethingElse && (
                                                     <div className="w-full h-full flex items-center justify-center">
@@ -274,7 +274,7 @@ function Index() {
                                                 onChange={(e) => setFreeformInput(e.target.value)}
                                                 placeholder="Type your answer..."
                                                 autoFocus
-                                                className="w-full rounded-xl border border-brand-200 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent bg-white text-brand-800 placeholder:text-brand-300"
+                                                className="w-full rounded-xl border border-brand-300 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent bg-white text-brand-900 placeholder:text-brand-400"
                                             />
                                         </div>
                                     )}
@@ -299,7 +299,7 @@ function Index() {
             </div>
 
             {/* Planning Summary Sidebar */}
-            <div className="hidden md:flex w-80 bg-brand-50/50 flex-col p-6 h-full border-l border-brand-100 overflow-y-auto">
+            <div className="hidden md:flex w-80 bg-brand-50/50 flex-col p-6 h-full border-l border-brand-200 overflow-y-auto">
                 <h2 className="text-lg font-semibold text-brand-900 mb-4 flex items-center gap-2">
                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-brand-500">
                         <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
@@ -309,10 +309,10 @@ function Index() {
                 </h2>
 
                 {!narrativeSummary ? (
-                    <p className="text-sm text-brand-400 italic">Your vacation story will take shape as you answer questions.</p>
+                    <p className="text-sm text-brand-600 italic">Your vacation story will take shape as you answer questions.</p>
                 ) : (
-                    <div className="bg-white rounded-xl border border-brand-100 p-4 shadow-sm">
-                        <p className="text-sm text-brand-700 leading-relaxed">
+                    <div className="bg-white rounded-xl border border-brand-200 p-4 shadow-sm">
+                        <p className="text-sm text-brand-800 leading-relaxed">
                             {renderHighlightedText(narrativeSummary)}
                         </p>
                     </div>
