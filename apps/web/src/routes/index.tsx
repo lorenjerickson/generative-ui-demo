@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { generateNextQuestion } from '../server/ai';
 import { Button } from '@repo/core';
+import { personas, getPersonaById, type Persona } from '../personas';
 
 export const Route = createFileRoute('/')({
     component: Index,
@@ -23,6 +24,7 @@ interface CurrentQuestion {
 }
 
 function Index() {
+    const [personaId, setPersonaId] = useState('vacation');
     const [completedQA, setCompletedQA] = useState<QAEntry[]>([]);
     const [currentQuestion, setCurrentQuestion] = useState<CurrentQuestion | null>(null);
     const [freeformInput, setFreeformInput] = useState('');
@@ -34,13 +36,16 @@ function Index() {
     const [narrativeSummary, setNarrativeSummary] = useState<string | null>(null);
     const questionRef = useRef<HTMLDivElement>(null);
 
-    const fetchNextQuestion = useCallback(async (answers: { question: string; answer: string }[]) => {
+    const persona = getPersonaById(personaId);
+    const conversationStarted = completedQA.length > 0 || initialPromptDone;
+
+    const fetchNextQuestion = useCallback(async (answers: { question: string; answer: string }[], pid: string) => {
         setIsLoading(true);
         setSelectedOptions([]);
         setFreeformInput('');
         setShowSomethingElse(false);
         try {
-            const res = await generateNextQuestion({ data: { answers } });
+            const res = await generateNextQuestion({ data: { personaId: pid, answers } });
             setCurrentQuestion(res);
             if (res.summary) setNarrativeSummary(res.summary);
         } catch (e: any) {
@@ -61,13 +66,13 @@ function Index() {
         if (!initialInput.trim() || isLoading) return;
 
         const entry: QAEntry = {
-            question: "Describe your ideal vacation",
+            question: persona.initialPrompt,
             options: [],
             answer: initialInput,
         };
         setCompletedQA([entry]);
         setInitialPromptDone(true);
-        await fetchNextQuestion([{ question: entry.question, answer: entry.answer }]);
+        await fetchNextQuestion([{ question: entry.question, answer: entry.answer }], personaId);
     };
 
     // Scroll to current question after it changes
@@ -92,7 +97,18 @@ function Index() {
         setCurrentQuestion(null);
 
         const answerHistory = updatedQA.map(qa => ({ question: qa.question, answer: qa.answer }));
-        await fetchNextQuestion(answerHistory);
+        await fetchNextQuestion(answerHistory, personaId);
+    };
+
+    const buildAnswer = () => {
+        const parts: string[] = [];
+        if (selectedOptions.length > 0) {
+            parts.push(...selectedOptions);
+        }
+        if (showSomethingElse && freeformInput.trim()) {
+            parts.push(freeformInput.trim());
+        }
+        return parts.join(', ');
     };
 
     // Parse **highlighted** markers into styled <mark> elements
@@ -115,26 +131,48 @@ function Index() {
         <div className="flex h-screen w-full flex-col md:flex-row bg-white">
             {/* Main Q&A Area */}
             <div className="flex flex-1 flex-col p-6 max-w-3xl mx-auto w-full md:border-r border-brand-100 h-full">
-                <div className="mb-8">
-                    <h1 className="text-3xl font-bold text-brand-900 tracking-tight">Plan Your Vacation 🏖️</h1>
-                    <p className="text-brand-700 text-sm mt-1">Answer a few questions and we'll build your perfect trip.</p>
+                <div className="mb-6">
+                    <h1 className="text-3xl font-bold text-brand-900 tracking-tight">
+                        {persona.name} {persona.icon}
+                    </h1>
+                    <p className="text-brand-700 text-sm mt-1">Answer a few questions and we'll build your perfect plan.</p>
                 </div>
 
                 <div className="flex-1 overflow-y-auto min-h-0 pr-2">
+                    {/* Persona Selector */}
+                    {!conversationStarted && (
+                        <div className="grid grid-cols-3 gap-3 mb-6">
+                            {personas.map(p => (
+                                <button
+                                    key={p.id}
+                                    onClick={() => setPersonaId(p.id)}
+                                    className={`text-left p-4 rounded-xl border-2 transition-all ${personaId === p.id
+                                        ? 'border-brand-500 bg-brand-50 ring-2 ring-brand-500/20'
+                                        : 'border-brand-200 bg-white hover:border-brand-400 hover:bg-brand-50/30'
+                                        }`}
+                                >
+                                    <div className="text-2xl mb-2">{p.icon}</div>
+                                    <div className="text-sm font-semibold text-brand-900">{p.name}</div>
+                                    <div className="text-xs text-brand-600 mt-0.5">{p.description}</div>
+                                </button>
+                            ))}
+                        </div>
+                    )}
+
                     {/* Initial Free-Text Prompt */}
                     {!initialPromptDone && (
                         <div ref={questionRef} className="bg-brand-50/30 rounded-2xl border border-brand-200 p-6 shadow-sm">
                             <h2 className="text-xl font-semibold text-brand-900 mb-2">
-                                Tell us about your dream vacation
+                                {persona.initialPrompt}
                             </h2>
                             <p className="text-sm text-brand-700 mb-5 leading-relaxed">
-                                Describe the kind of trip you're imagining — where you'd like to go, what you'd like to do, or just the vibe you're after.
+                                Describe what you have in mind — the more detail, the better we can guide you.
                             </p>
                             <form onSubmit={handleInitialSubmit}>
                                 <textarea
                                     value={initialInput}
                                     onChange={(e) => setInitialInput(e.target.value)}
-                                    placeholder='e.g. "A relaxing week at the beach with the kids" or "An adventurous hiking trip in Europe"'
+                                    placeholder={persona.initialHint}
                                     rows={3}
                                     disabled={isLoading}
                                     className="w-full rounded-xl border border-brand-300 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent bg-white text-brand-900 placeholder:text-brand-400 resize-none mb-4"
@@ -228,9 +266,10 @@ function Index() {
                                                         );
                                                     } else {
                                                         setSelectedOptions([option]);
+                                                        setShowSomethingElse(false);
                                                     }
                                                     setFreeformInput('');
-                                                    setShowSomethingElse(false);
+                                                    if (!currentQuestion.allowMultiple) setShowSomethingElse(false);
                                                 }}
                                                 onDoubleClick={() => !currentQuestion.allowMultiple && handleAnswer(option)}
                                                 className={`w-full text-left px-4 py-3 rounded-xl border text-sm transition-all ${isSelected
@@ -268,11 +307,16 @@ function Index() {
                                         );
                                     })}
 
-                                    {/* Something else option */}
+                                    {/* Something else option — non-exclusive in multi-select */}
                                     <button
                                         onClick={() => {
-                                            setShowSomethingElse(true);
-                                            setSelectedOptions([]);
+                                            if (currentQuestion.allowMultiple) {
+                                                setShowSomethingElse(!showSomethingElse);
+                                                if (showSomethingElse) setFreeformInput('');
+                                            } else {
+                                                setShowSomethingElse(true);
+                                                setSelectedOptions([]);
+                                            }
                                         }}
                                         className={`w-full text-left px-4 py-3 rounded-xl border text-sm transition-all ${showSomethingElse
                                             ? 'border-brand-500 bg-brand-50 text-brand-900 ring-2 ring-brand-500/20'
@@ -280,16 +324,29 @@ function Index() {
                                             }`}
                                     >
                                         <div className="flex items-center gap-3">
-                                            <div className={`w-4 h-4 rounded-full border-2 shrink-0 transition-all ${showSomethingElse
-                                                ? 'border-brand-500 bg-brand-500'
-                                                : 'border-brand-400'
-                                                }`}>
-                                                {showSomethingElse && (
-                                                    <div className="w-full h-full flex items-center justify-center">
-                                                        <div className="w-1.5 h-1.5 rounded-full bg-white"></div>
-                                                    </div>
-                                                )}
-                                            </div>
+                                            {currentQuestion.allowMultiple ? (
+                                                <div className={`w-4 h-4 rounded-sm border-2 shrink-0 transition-all flex items-center justify-center ${showSomethingElse
+                                                    ? 'border-brand-500 bg-brand-500'
+                                                    : 'border-brand-400'
+                                                    }`}>
+                                                    {showSomethingElse && (
+                                                        <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                                                            <polyline points="20 6 9 17 4 12" />
+                                                        </svg>
+                                                    )}
+                                                </div>
+                                            ) : (
+                                                <div className={`w-4 h-4 rounded-full border-2 shrink-0 transition-all ${showSomethingElse
+                                                    ? 'border-brand-500 bg-brand-500'
+                                                    : 'border-brand-400'
+                                                    }`}>
+                                                    {showSomethingElse && (
+                                                        <div className="w-full h-full flex items-center justify-center">
+                                                            <div className="w-1.5 h-1.5 rounded-full bg-white"></div>
+                                                        </div>
+                                                    )}
+                                                </div>
+                                            )}
                                             Something else
                                         </div>
                                     </button>
@@ -312,13 +369,10 @@ function Index() {
                                 {/* Continue button */}
                                 <Button
                                     onClick={() => {
-                                        if (showSomethingElse) {
-                                            handleAnswer(freeformInput);
-                                        } else if (selectedOptions.length > 0) {
-                                            handleAnswer(selectedOptions.join(', '));
-                                        }
+                                        const answer = buildAnswer();
+                                        if (answer) handleAnswer(answer);
                                     }}
-                                    disabled={showSomethingElse ? !freeformInput.trim() : selectedOptions.length === 0}
+                                    disabled={!buildAnswer().trim()}
                                     className="w-full"
                                     size="lg"
                                 >
@@ -340,11 +394,11 @@ function Index() {
                         <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
                         <rect width="8" height="4" x="8" y="2" rx="1" ry="1" />
                     </svg>
-                    Your Trip So Far
+                    {persona.sidebarTitle}
                 </h2>
 
                 {!narrativeSummary ? (
-                    <p className="text-sm text-brand-600 italic">Your vacation story will take shape as you answer questions.</p>
+                    <p className="text-sm text-brand-600 italic">{persona.sidebarPlaceholder}</p>
                 ) : (
                     <div className="bg-white rounded-xl border border-brand-200 p-4 shadow-sm">
                         <p className="text-sm text-brand-800 leading-relaxed">

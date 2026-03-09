@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { GoogleGenAI } from "@google/genai";
 import { getGenAIConfig } from "@repo/config";
+import { getPersonaById } from "../personas";
 
 interface AIResponse {
   question: string;
@@ -12,6 +13,7 @@ interface AIResponse {
 }
 
 type AIRequest = {
+  personaId: string;
   answers: { question: string; answer: string }[];
 };
 
@@ -19,6 +21,7 @@ export const generateNextQuestion = createServerFn({ method: "POST" })
   .inputValidator((d: AIRequest) => d)
   .handler(async ({ data }: { data: AIRequest }) => {
     const config = getGenAIConfig();
+    const persona = getPersonaById(data.personaId);
     const apiKey = process.env.GEMINI_API_KEY;
     if (!apiKey) {
       throw new Error("GEMINI_API_KEY environment variable is missing.");
@@ -46,28 +49,28 @@ export const generateNextQuestion = createServerFn({ method: "POST" })
         {
           text:
             data.answers.length === 0
-              ? "Start the vacation planning process. Ask me the first question."
+              ? "Start the planning process. Ask me the first question."
               : "Based on my answers so far, ask the next most relevant question.",
         },
       ],
     });
 
     const systemInstruction =
-      config.systemInstruction +
+      persona.systemInstruction +
       "\n\nRespond with a JSON object containing these fields:\n" +
       "1. 'question': A single, focused question to ask the user.\n" +
       "2. 'context': (optional) A brief sentence of helpful context—only include this if it genuinely helps the user decide. Do NOT include praise or cheerleading about previous answers.\n" +
       "3. 'options': An array of 3 to 5 concrete, selectable answer choices. Make them specific and distinct.\n" +
       "4. 'allowFreeform': boolean, almost always true—set to false only if the question strictly requires one of the given options.\n" +
-      "5. 'allowMultiple': boolean, set to true when the user could reasonably pick more than one option (e.g. activities, interests, dining preferences, points of interest). Set to false for questions with a single answer (e.g. destination, budget, travel dates).\n" +
-      "6. 'summary': A short narrative paragraph (2-4 sentences) describing the vacation as planned so far, written in second person ('You're planning...'). " +
+      "5. 'allowMultiple': boolean, set to true when the user could reasonably pick more than one option (e.g. activities, interests, preferences, features). Set to false for questions with a single answer (e.g. location, budget, timeline).\n" +
+      "6. 'summary': A short narrative paragraph (2-4 sentences) describing the plan so far, written in second person ('You're planning...'). " +
       "Wrap key phrases that come directly from the user's choices in **double asterisks** for highlighting (e.g. '**tropical beach** trip'). " +
       "Only include this field when there are at least 2 answers. Weave the answers into a cohesive description, don't just list them.\n\n" +
       "Important rules:\n" +
       "- Ask ONE question at a time\n" +
       "- Do NOT praise the user's previous answers (no 'Great choice!' etc.)\n" +
       "- Consider ALL prior answers when deciding the next question\n" +
-      "- Progress logically through: destination type → specific location → dates → budget → activities → accommodations → travel details\n" +
+      `- Progress logically through: ${persona.questionProgression}\n` +
       "- Keep options concise (under 8 words each)";
 
     try {

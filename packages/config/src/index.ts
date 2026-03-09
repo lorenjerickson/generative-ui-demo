@@ -21,8 +21,6 @@ export function getTypescriptConfig() {
 export function getGenAIConfig() {
   return {
     model: "gemini-3-flash-preview",
-    systemInstruction:
-      "You are a vacation planning assistant guiding a family through planning their trip. Ask one focused question at a time. Consider all prior answers when deciding the next question. Be warm but concise — skip excessive praise or cheerleading. Provide brief context only when it genuinely helps the user decide.",
   };
 }
 
