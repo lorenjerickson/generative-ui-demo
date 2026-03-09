@@ -10,6 +10,7 @@ interface AIResponse {
   allowFreeform: boolean;
   allowMultiple: boolean;
   summary?: string;
+  links?: { label: string; url: string }[];
 }
 
 type AIRequest = {
@@ -65,7 +66,8 @@ export const generateNextQuestion = createServerFn({ method: "POST" })
       "5. 'allowMultiple': boolean, set to true when the user could reasonably pick more than one option (e.g. activities, interests, preferences, features). Set to false for questions with a single answer (e.g. location, budget, timeline).\n" +
       "6. 'summary': A short narrative paragraph (2-4 sentences) describing the plan so far, written in second person ('You're planning...'). " +
       "Wrap key phrases that come directly from the user's choices in **double asterisks** for highlighting (e.g. '**tropical beach** trip'). " +
-      "Only include this field when there are at least 2 answers. Weave the answers into a cohesive description, don't just list them.\n\n" +
+      "Only include this field when there are at least 2 answers. Weave the answers into a cohesive description, don't just list them.\n" +
+      "7. 'links': (optional) An array of objects with 'label' and 'url' fields. When the question or options reference specific places, attractions, venues, products, or destinations, provide 1-3 relevant links for the user to learn more. Use well-known authoritative sources (e.g. official tourism sites, Wikipedia, TripAdvisor, Houzz, etc.). Only include when genuinely helpful — skip for generic questions like budget or dates.\n\n" +
       "Important rules:\n" +
       "- Ask ONE question at a time\n" +
       "- Do NOT praise the user's previous answers (no 'Great choice!' etc.)\n" +

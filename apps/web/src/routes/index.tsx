@@ -2,7 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { useState, useRef, useEffect, useCallback } from 'react';
 import { generateNextQuestion } from '../server/ai';
 import { Button } from '@repo/core';
-import { personas, getPersonaById, type Persona } from '../personas';
+import { personas, getPersonaById } from '../personas';
 
 export const Route = createFileRoute('/')({
     component: Index,
@@ -21,6 +21,7 @@ interface CurrentQuestion {
     options: string[];
     allowFreeform: boolean;
     allowMultiple: boolean;
+    links?: { label: string; url: string }[];
 }
 
 function Index() {
@@ -245,9 +246,31 @@ function Index() {
 
                                 {/* Context */}
                                 {currentQuestion.context && (
-                                    <p className="text-sm text-brand-700 mb-5 leading-relaxed">
+                                    <p className="text-sm text-brand-700 mb-3 leading-relaxed">
                                         {currentQuestion.context}
                                     </p>
+                                )}
+
+                                {/* Reference Links */}
+                                {currentQuestion.links && currentQuestion.links.length > 0 && (
+                                    <div className="flex flex-wrap gap-3 mb-5">
+                                        {currentQuestion.links.map((link, i) => (
+                                            <a
+                                                key={i}
+                                                href={link.url}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="inline-flex items-center gap-1.5 text-xs font-medium text-brand-600 hover:text-brand-800 bg-brand-50 hover:bg-brand-100 px-3 py-1.5 rounded-full border border-brand-200 transition-colors"
+                                            >
+                                                {link.label}
+                                                <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                                    <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                                                    <polyline points="15 3 21 3 21 9" />
+                                                    <line x1="10" y1="14" x2="21" y2="3" />
+                                                </svg>
+                                            </a>
+                                        ))}
+                                    </div>
                                 )}
 
                                 {/* Selectable Options */}
