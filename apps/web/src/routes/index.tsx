@@ -19,6 +19,7 @@ interface CurrentQuestion {
     context?: string;
     options: string[];
     allowFreeform: boolean;
+    allowMultiple: boolean;
 }
 
 function Index() {
@@ -26,7 +27,7 @@ function Index() {
     const [currentQuestion, setCurrentQuestion] = useState<CurrentQuestion | null>(null);
     const [freeformInput, setFreeformInput] = useState('');
     const [isLoading, setIsLoading] = useState(false);
-    const [selectedOption, setSelectedOption] = useState<string | null>(null);
+    const [selectedOptions, setSelectedOptions] = useState<string[]>([]);
     const [showSomethingElse, setShowSomethingElse] = useState(false);
     const [initialPromptDone, setInitialPromptDone] = useState(false);
     const [initialInput, setInitialInput] = useState('');
@@ -35,7 +36,7 @@ function Index() {
 
     const fetchNextQuestion = useCallback(async (answers: { question: string; answer: string }[]) => {
         setIsLoading(true);
-        setSelectedOption(null);
+        setSelectedOptions([]);
         setFreeformInput('');
         setShowSomethingElse(false);
         try {
@@ -48,6 +49,7 @@ function Index() {
                 context: e.message,
                 options: ["Try again"],
                 allowFreeform: false,
+                allowMultiple: false,
             });
         } finally {
             setIsLoading(false);
@@ -193,6 +195,9 @@ function Index() {
                                     <span className="text-xs font-medium text-brand-600 uppercase tracking-wider">
                                         Question {completedQA.length + 1}
                                     </span>
+                                    {currentQuestion.allowMultiple && (
+                                        <span className="text-xs text-brand-500 ml-auto">Select all that apply</span>
+                                    )}
                                 </div>
 
                                 {/* Question text */}
@@ -209,41 +214,65 @@ function Index() {
 
                                 {/* Selectable Options */}
                                 <div className="space-y-2 mb-5">
-                                    {currentQuestion.options.map((option, i) => (
-                                        <button
-                                            key={i}
-                                            onClick={() => {
-                                                setSelectedOption(option);
-                                                setFreeformInput('');
-                                                setShowSomethingElse(false);
-                                            }}
-                                            onDoubleClick={() => handleAnswer(option)}
-                                            className={`w-full text-left px-4 py-3 rounded-xl border text-sm transition-all ${selectedOption === option
-                                                ? 'border-brand-500 bg-brand-50 text-brand-900 ring-2 ring-brand-500/20'
-                                                : 'border-brand-200 bg-white text-brand-800 hover:border-brand-400 hover:bg-brand-50/50'
-                                                }`}
-                                        >
-                                            <div className="flex items-center gap-3">
-                                                <div className={`w-4 h-4 rounded-full border-2 shrink-0 transition-all ${selectedOption === option
-                                                    ? 'border-brand-500 bg-brand-500'
-                                                    : 'border-brand-400'
-                                                    }`}>
-                                                    {selectedOption === option && (
-                                                        <div className="w-full h-full flex items-center justify-center">
-                                                            <div className="w-1.5 h-1.5 rounded-full bg-white"></div>
+                                    {currentQuestion.options.map((option, i) => {
+                                        const isSelected = selectedOptions.includes(option);
+                                        return (
+                                            <button
+                                                key={i}
+                                                onClick={() => {
+                                                    if (currentQuestion.allowMultiple) {
+                                                        setSelectedOptions(prev =>
+                                                            prev.includes(option)
+                                                                ? prev.filter(o => o !== option)
+                                                                : [...prev, option]
+                                                        );
+                                                    } else {
+                                                        setSelectedOptions([option]);
+                                                    }
+                                                    setFreeformInput('');
+                                                    setShowSomethingElse(false);
+                                                }}
+                                                onDoubleClick={() => !currentQuestion.allowMultiple && handleAnswer(option)}
+                                                className={`w-full text-left px-4 py-3 rounded-xl border text-sm transition-all ${isSelected
+                                                    ? 'border-brand-500 bg-brand-50 text-brand-900 ring-2 ring-brand-500/20'
+                                                    : 'border-brand-200 bg-white text-brand-800 hover:border-brand-400 hover:bg-brand-50/50'
+                                                    }`}
+                                            >
+                                                <div className="flex items-center gap-3">
+                                                    {currentQuestion.allowMultiple ? (
+                                                        <div className={`w-4 h-4 rounded-sm border-2 shrink-0 transition-all flex items-center justify-center ${isSelected
+                                                            ? 'border-brand-500 bg-brand-500'
+                                                            : 'border-brand-400'
+                                                            }`}>
+                                                            {isSelected && (
+                                                                <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+                                                                    <polyline points="20 6 9 17 4 12" />
+                                                                </svg>
+                                                            )}
+                                                        </div>
+                                                    ) : (
+                                                        <div className={`w-4 h-4 rounded-full border-2 shrink-0 transition-all ${isSelected
+                                                            ? 'border-brand-500 bg-brand-500'
+                                                            : 'border-brand-400'
+                                                            }`}>
+                                                            {isSelected && (
+                                                                <div className="w-full h-full flex items-center justify-center">
+                                                                    <div className="w-1.5 h-1.5 rounded-full bg-white"></div>
+                                                                </div>
+                                                            )}
                                                         </div>
                                                     )}
+                                                    {option}
                                                 </div>
-                                                {option}
-                                            </div>
-                                        </button>
-                                    ))}
+                                            </button>
+                                        );
+                                    })}
 
                                     {/* Something else option */}
                                     <button
                                         onClick={() => {
                                             setShowSomethingElse(true);
-                                            setSelectedOption(null);
+                                            setSelectedOptions([]);
                                         }}
                                         className={`w-full text-left px-4 py-3 rounded-xl border text-sm transition-all ${showSomethingElse
                                             ? 'border-brand-500 bg-brand-50 text-brand-900 ring-2 ring-brand-500/20'
@@ -282,8 +311,14 @@ function Index() {
 
                                 {/* Continue button */}
                                 <Button
-                                    onClick={() => handleAnswer(showSomethingElse ? freeformInput : (selectedOption || freeformInput))}
-                                    disabled={showSomethingElse ? !freeformInput.trim() : (!selectedOption && !freeformInput.trim())}
+                                    onClick={() => {
+                                        if (showSomethingElse) {
+                                            handleAnswer(freeformInput);
+                                        } else if (selectedOptions.length > 0) {
+                                            handleAnswer(selectedOptions.join(', '));
+                                        }
+                                    }}
+                                    disabled={showSomethingElse ? !freeformInput.trim() : selectedOptions.length === 0}
                                     className="w-full"
                                     size="lg"
                                 >
