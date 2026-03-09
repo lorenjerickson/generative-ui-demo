@@ -41,3 +41,29 @@ instead of just showing the list of user choices in the sidebar, update the side
 ---
 
 the color contrast seems a little weak in places. use more saturated or darker versions of the color palette to improve this.
+
+---
+
+where it would make sense, allow more than one answer for a question asked, for example, when considering different types of points of interest. There might be several.
+
+---
+
+when a question supports mutliple answers, "something else" answer should be considered non-exclusive, meaning the free text response can be included with the other answers
+
+---
+
+Now that this is working well, i want to be able to swap between different "personas" or themes. For example, the same interaction model should work well for other types of planning, like kitchen remodeling, event planning, and so on. Encapsulate the initial inputs that are used to initialize the AI conversation into a "vacation planner" persona, and set that as the default persona when the app starts.
+
+Then create two new personas for kitchen remodeling and event planning. Provide a top-level user interface to allow switching between these personas at the beginning of a conversation. Once a conversation has started, disable persona switching.
+
+---
+
+when a specific point of interest is mentioned, provide a link to more information that opens in a new tab/window
+
+---
+
+in order to ensure that this q&a doesn't go on forever, at logical places introduce a new question to ask about other aspects of the request that the user might want to explore. be sure to wrap any questions closely related to the current line if inquiry before introducing this question. Have the question include an option to review the aggregated answers.
+
+When the user chooses the escape hatch option, present a summary the entire conversation that is more detailed than what is in the sidebar. This summary can include external links that have been offered even if the user didn't visit them. Take a couple of sentences at least to add detail to each user response. Recommend next steps for the user.
+
+Finally, if you find you are stretching to look for relevant next questions you can offer the escape hatch independently against a choice to keep going.

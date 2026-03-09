@@ -22,6 +22,8 @@ interface CurrentQuestion {
     allowFreeform: boolean;
     allowMultiple: boolean;
     links?: { label: string; url: string }[];
+    isFinalSummary?: boolean;
+    finalSummary?: string;
 }
 
 function Index() {
@@ -110,6 +112,18 @@ function Index() {
             parts.push(freeformInput.trim());
         }
         return parts.join(', ');
+    };
+
+    const handleStartOver = () => {
+        setCompletedQA([]);
+        setCurrentQuestion(null);
+        setInitialPromptDone(false);
+        setInitialInput('');
+        setNarrativeSummary(null);
+        setPersonaId('vacation');
+        setSelectedOptions([]);
+        setFreeformInput('');
+        setShowSomethingElse(false);
     };
 
     // Parse **highlighted** markers into styled <mark> elements
@@ -213,7 +227,7 @@ function Index() {
                         </div>
                     )}
 
-                    {/* Current Question Card */}
+                    {/* Current Question or Final Summary Card */}
                     <div ref={questionRef}>
                         {isLoading && (
                             <div className="bg-brand-50/50 rounded-2xl border border-brand-200 p-8 text-center">
@@ -227,7 +241,62 @@ function Index() {
                             </div>
                         )}
 
-                        {!isLoading && currentQuestion && (
+                        {!isLoading && currentQuestion && currentQuestion.isFinalSummary && (
+                            <div className="bg-brand-50/30 rounded-2xl border border-brand-200 p-8 shadow-sm">
+                                <div className="flex items-center gap-3 mb-6">
+                                    <div className="w-10 h-10 rounded-full bg-brand-100 flex items-center justify-center text-brand-600 shrink-0">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                                            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
+                                            <polyline points="22 4 12 14.01 9 11.01" />
+                                        </svg>
+                                    </div>
+                                    <h2 className="text-2xl font-bold text-brand-900">Your Final Plan</h2>
+                                </div>
+
+                                <div className="prose prose-brand max-w-none mb-8">
+                                    <p className="text-brand-800 leading-relaxed whitespace-pre-wrap">
+                                        {currentQuestion.finalSummary ? renderHighlightedText(currentQuestion.finalSummary) : "Here is your final plan."}
+                                    </p>
+                                </div>
+
+                                {/* Reference Links */}
+                                {currentQuestion.links && currentQuestion.links.length > 0 && (
+                                    <div className="mb-8 p-5 bg-white rounded-xl border border-brand-200 shadow-sm">
+                                        <h3 className="text-sm font-semibold text-brand-900 mb-3 flex items-center gap-2">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-brand-500">
+                                                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+                                                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+                                            </svg>
+                                            Helpful Resources
+                                        </h3>
+                                        <div className="flex flex-wrap gap-2">
+                                            {currentQuestion.links.map((link, i) => (
+                                                <a
+                                                    key={i}
+                                                    href={link.url}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="inline-flex items-center gap-1.5 text-xs font-medium text-brand-700 hover:text-brand-900 bg-brand-50 hover:bg-brand-100 px-3 py-1.5 rounded-lg border border-brand-200 transition-colors"
+                                                >
+                                                    {link.label}
+                                                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="opacity-50">
+                                                        <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
+                                                        <polyline points="15 3 21 3 21 9" />
+                                                        <line x1="10" y1="14" x2="21" y2="3" />
+                                                    </svg>
+                                                </a>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
+
+                                <Button onClick={handleStartOver} className="w-full" size="lg" variant="outline">
+                                    Plan Another {persona.name}
+                                </Button>
+                            </div>
+                        )}
+
+                        {!isLoading && currentQuestion && !currentQuestion.isFinalSummary && (
                             <div className="bg-brand-50/30 rounded-2xl border border-brand-200 p-6 shadow-sm">
                                 {/* Question number */}
                                 <div className="flex items-center gap-2 mb-4">

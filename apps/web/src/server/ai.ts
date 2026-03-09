@@ -11,6 +11,8 @@ interface AIResponse {
   allowMultiple: boolean;
   summary?: string;
   links?: { label: string; url: string }[];
+  isFinalSummary?: boolean;
+  finalSummary?: string;
 }
 
 type AIRequest = {
@@ -67,13 +69,16 @@ export const generateNextQuestion = createServerFn({ method: "POST" })
       "6. 'summary': A short narrative paragraph (2-4 sentences) describing the plan so far, written in second person ('You're planning...'). " +
       "Wrap key phrases that come directly from the user's choices in **double asterisks** for highlighting (e.g. '**tropical beach** trip'). " +
       "Only include this field when there are at least 2 answers. Weave the answers into a cohesive description, don't just list them.\n" +
-      "7. 'links': (optional) An array of objects with 'label' and 'url' fields. When the question or options reference specific places, attractions, venues, products, or destinations, provide 1-3 relevant links for the user to learn more. Use well-known authoritative sources (e.g. official tourism sites, Wikipedia, TripAdvisor, Houzz, etc.). Only include when genuinely helpful — skip for generic questions like budget or dates.\n\n" +
+      "7. 'links': (optional) An array of objects with 'label' and 'url' fields. When the question or options reference specific places, attractions, venues, products, or destinations, provide 1-3 relevant links for the user to learn more. Use well-known authoritative sources (e.g. official tourism sites, Wikipedia, TripAdvisor, Houzz, etc.). Only include when genuinely helpful — skip for generic questions like budget or dates.\n" +
+      "8. 'isFinalSummary': boolean (optional). Set to true ONLY if the user has chosen the 'escape hatch' option to review their aggregated answers.\n" +
+      "9. 'finalSummary': string (optional). If 'isFinalSummary' is true, provide a detailed summary of the entire conversation here. Take a couple of sentences at least to add detail to each user response. Recommend next steps for the user. Do not generate a new question.\n\n" +
       "Important rules:\n" +
       "- Ask ONE question at a time\n" +
       "- Do NOT praise the user's previous answers (no 'Great choice!' etc.)\n" +
       "- Consider ALL prior answers when deciding the next question\n" +
       `- Progress logically through: ${persona.questionProgression}\n` +
-      "- Keep options concise (under 8 words each)";
+      "- Keep options concise (under 8 words each)\n" +
+      "- **Escape Hatch**: In order to ensure that this Q&A doesn't go on forever, at logical places introduce a new question to ask about other aspects of the request that the user might want to explore. Be sure to wrap any questions closely related to the current line of inquiry before introducing this question. Have the question include an option to review the aggregated answers. If you find you are stretching to look for relevant next questions, you can offer this escape hatch independently against a choice to keep going.";
 
     try {
       const response = await ai.models.generateContent({
