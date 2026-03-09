@@ -27,12 +27,16 @@ function Index() {
     const [freeformInput, setFreeformInput] = useState('');
     const [isLoading, setIsLoading] = useState(false);
     const [selectedOption, setSelectedOption] = useState<string | null>(null);
+    const [showSomethingElse, setShowSomethingElse] = useState(false);
+    const [initialPromptDone, setInitialPromptDone] = useState(false);
+    const [initialInput, setInitialInput] = useState('');
     const questionRef = useRef<HTMLDivElement>(null);
 
     const fetchNextQuestion = useCallback(async (answers: { question: string; answer: string }[]) => {
         setIsLoading(true);
         setSelectedOption(null);
         setFreeformInput('');
+        setShowSomethingElse(false);
         try {
             const res = await generateNextQuestion({ data: { answers } });
             setCurrentQuestion(res);
@@ -48,10 +52,19 @@ function Index() {
         }
     }, []);
 
-    // Load first question on mount
-    useEffect(() => {
-        fetchNextQuestion([]);
-    }, [fetchNextQuestion]);
+    const handleInitialSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!initialInput.trim() || isLoading) return;
+
+        const entry: QAEntry = {
+            question: "Describe your ideal vacation",
+            options: [],
+            answer: initialInput,
+        };
+        setCompletedQA([entry]);
+        setInitialPromptDone(true);
+        await fetchNextQuestion([{ question: entry.question, answer: entry.answer }]);
+    };
 
     // Scroll to current question after it changes
     useEffect(() => {
@@ -78,12 +91,6 @@ function Index() {
         await fetchNextQuestion(answerHistory);
     };
 
-    const handleFreeformSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-        if (freeformInput.trim()) {
-            handleAnswer(freeformInput);
-        }
-    };
 
     return (
         <div className="flex h-screen w-full flex-col md:flex-row bg-white">
@@ -95,6 +102,39 @@ function Index() {
                 </div>
 
                 <div className="flex-1 overflow-y-auto min-h-0 pr-2">
+                    {/* Initial Free-Text Prompt */}
+                    {!initialPromptDone && (
+                        <div ref={questionRef} className="bg-brand-50/30 rounded-2xl border border-brand-100 p-6 shadow-sm">
+                            <h2 className="text-xl font-semibold text-brand-900 mb-2">
+                                Tell us about your dream vacation
+                            </h2>
+                            <p className="text-sm text-brand-500 mb-5 leading-relaxed">
+                                Describe the kind of trip you're imagining — where you'd like to go, what you'd like to do, or just the vibe you're after.
+                            </p>
+                            <form onSubmit={handleInitialSubmit}>
+                                <textarea
+                                    value={initialInput}
+                                    onChange={(e) => setInitialInput(e.target.value)}
+                                    placeholder='e.g. "A relaxing week at the beach with the kids" or "An adventurous hiking trip in Europe"'
+                                    rows={3}
+                                    disabled={isLoading}
+                                    className="w-full rounded-xl border border-brand-200 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent bg-white text-brand-800 placeholder:text-brand-300 resize-none mb-4"
+                                />
+                                <Button
+                                    type="submit"
+                                    disabled={!initialInput.trim() || isLoading}
+                                    className="w-full"
+                                    size="lg"
+                                >
+                                    {isLoading ? 'Getting started...' : 'Get Started'}
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="ml-2">
+                                        <path d="m9 18 6-6-6-6" />
+                                    </svg>
+                                </Button>
+                            </form>
+                        </div>
+                    )}
+
                     {/* Completed Q&A History */}
                     {completedQA.length > 0 && (
                         <div className="space-y-3 mb-8">
@@ -158,6 +198,7 @@ function Index() {
                                             onClick={() => {
                                                 setSelectedOption(option);
                                                 setFreeformInput('');
+                                                setShowSomethingElse(false);
                                             }}
                                             onDoubleClick={() => handleAnswer(option)}
                                             className={`w-full text-left px-4 py-3 rounded-xl border text-sm transition-all ${selectedOption === option
@@ -180,30 +221,52 @@ function Index() {
                                             </div>
                                         </button>
                                     ))}
-                                </div>
 
-                                {/* Free-form input */}
-                                {currentQuestion.allowFreeform && (
-                                    <form onSubmit={handleFreeformSubmit} className="mb-4">
-                                        <div className="flex gap-2">
+                                    {/* Something else option */}
+                                    <button
+                                        onClick={() => {
+                                            setShowSomethingElse(true);
+                                            setSelectedOption(null);
+                                        }}
+                                        className={`w-full text-left px-4 py-3 rounded-xl border text-sm transition-all ${showSomethingElse
+                                            ? 'border-brand-500 bg-brand-50 text-brand-900 ring-2 ring-brand-500/20'
+                                            : 'border-brand-100 bg-white text-brand-700 hover:border-brand-300 hover:bg-brand-50/50'
+                                            }`}
+                                    >
+                                        <div className="flex items-center gap-3">
+                                            <div className={`w-4 h-4 rounded-full border-2 shrink-0 transition-all ${showSomethingElse
+                                                ? 'border-brand-500 bg-brand-500'
+                                                : 'border-brand-300'
+                                                }`}>
+                                                {showSomethingElse && (
+                                                    <div className="w-full h-full flex items-center justify-center">
+                                                        <div className="w-1.5 h-1.5 rounded-full bg-white"></div>
+                                                    </div>
+                                                )}
+                                            </div>
+                                            Something else
+                                        </div>
+                                    </button>
+
+                                    {/* Inline free-form input when "Something else" is selected */}
+                                    {showSomethingElse && (
+                                        <div className="ml-7 mt-1">
                                             <input
                                                 type="text"
                                                 value={freeformInput}
-                                                onChange={(e) => {
-                                                    setFreeformInput(e.target.value);
-                                                    setSelectedOption(null);
-                                                }}
-                                                placeholder="Or type your own answer..."
-                                                className="flex-1 rounded-xl border border-brand-200 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent bg-white text-brand-800 placeholder:text-brand-300"
+                                                onChange={(e) => setFreeformInput(e.target.value)}
+                                                placeholder="Type your answer..."
+                                                autoFocus
+                                                className="w-full rounded-xl border border-brand-200 px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-transparent bg-white text-brand-800 placeholder:text-brand-300"
                                             />
                                         </div>
-                                    </form>
-                                )}
+                                    )}
+                                </div>
 
                                 {/* Continue button */}
                                 <Button
-                                    onClick={() => handleAnswer(selectedOption || freeformInput)}
-                                    disabled={!selectedOption && !freeformInput.trim()}
+                                    onClick={() => handleAnswer(showSomethingElse ? freeformInput : (selectedOption || freeformInput))}
+                                    disabled={showSomethingElse ? !freeformInput.trim() : (!selectedOption && !freeformInput.trim())}
                                     className="w-full"
                                     size="lg"
                                 >
