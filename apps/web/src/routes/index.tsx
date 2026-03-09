@@ -30,6 +30,7 @@ function Index() {
     const [showSomethingElse, setShowSomethingElse] = useState(false);
     const [initialPromptDone, setInitialPromptDone] = useState(false);
     const [initialInput, setInitialInput] = useState('');
+    const [narrativeSummary, setNarrativeSummary] = useState<string | null>(null);
     const questionRef = useRef<HTMLDivElement>(null);
 
     const fetchNextQuestion = useCallback(async (answers: { question: string; answer: string }[]) => {
@@ -40,6 +41,7 @@ function Index() {
         try {
             const res = await generateNextQuestion({ data: { answers } });
             setCurrentQuestion(res);
+            if (res.summary) setNarrativeSummary(res.summary);
         } catch (e: any) {
             setCurrentQuestion({
                 question: "Something went wrong. Want to try again?",
@@ -91,6 +93,21 @@ function Index() {
         await fetchNextQuestion(answerHistory);
     };
 
+    // Parse **highlighted** markers into styled <mark> elements
+    const renderHighlightedText = (text: string) => {
+        const parts = text.split(/(\*\*[^*]+\*\*)/g);
+        return parts.map((part, i) => {
+            if (part.startsWith('**') && part.endsWith('**')) {
+                const inner = part.slice(2, -2);
+                return (
+                    <mark key={i} className="bg-brand-100 text-brand-800 font-medium px-1 rounded-sm">
+                        {inner}
+                    </mark>
+                );
+            }
+            return <span key={i}>{part}</span>;
+        });
+    };
 
     return (
         <div className="flex h-screen w-full flex-col md:flex-row bg-white">
@@ -291,16 +308,13 @@ function Index() {
                     Your Trip So Far
                 </h2>
 
-                {completedQA.length === 0 ? (
-                    <p className="text-sm text-brand-400 italic">Your answers will appear here as you go.</p>
+                {!narrativeSummary ? (
+                    <p className="text-sm text-brand-400 italic">Your vacation story will take shape as you answer questions.</p>
                 ) : (
-                    <div className="space-y-4">
-                        {completedQA.map((qa, i) => (
-                            <div key={i} className="bg-white rounded-xl border border-brand-100 p-3 shadow-sm">
-                                <p className="text-xs text-brand-400 mb-1">{qa.question}</p>
-                                <p className="text-sm font-medium text-brand-800">{qa.answer}</p>
-                            </div>
-                        ))}
+                    <div className="bg-white rounded-xl border border-brand-100 p-4 shadow-sm">
+                        <p className="text-sm text-brand-700 leading-relaxed">
+                            {renderHighlightedText(narrativeSummary)}
+                        </p>
                     </div>
                 )}
             </div>

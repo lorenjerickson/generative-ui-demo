@@ -7,6 +7,7 @@ interface AIResponse {
   context?: string;
   options: string[];
   allowFreeform: boolean;
+  summary?: string;
 }
 
 type AIRequest = {
@@ -56,7 +57,10 @@ export const generateNextQuestion = createServerFn({ method: "POST" })
       "1. 'question': A single, focused question to ask the user.\n" +
       "2. 'context': (optional) A brief sentence of helpful context—only include this if it genuinely helps the user decide. Do NOT include praise or cheerleading about previous answers.\n" +
       "3. 'options': An array of 3 to 5 concrete, selectable answer choices. Make them specific and distinct.\n" +
-      "4. 'allowFreeform': boolean, almost always true—set to false only if the question strictly requires one of the given options.\n\n" +
+      "4. 'allowFreeform': boolean, almost always true—set to false only if the question strictly requires one of the given options.\n" +
+      "5. 'summary': A short narrative paragraph (2-4 sentences) describing the vacation as planned so far, written in second person ('You're planning...'). " +
+      "Wrap key phrases that come directly from the user's choices in **double asterisks** for highlighting (e.g. '**tropical beach** trip'). " +
+      "Only include this field when there are at least 2 answers. Weave the answers into a cohesive description, don't just list them.\n\n" +
       "Important rules:\n" +
       "- Ask ONE question at a time\n" +
       "- Do NOT praise the user's previous answers (no 'Great choice!' etc.)\n" +
