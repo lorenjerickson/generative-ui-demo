@@ -3,16 +3,17 @@ import { GoogleGenAI } from "@google/genai";
 import { getGenAIConfig } from "@repo/config";
 
 interface AIResponse {
-  message: string;
-  suggestedActions?: string[];
+  question: string;
+  context?: string;
+  options: string[];
+  allowFreeform: boolean;
 }
 
 type AIRequest = {
-  history: { role: "user" | "model"; content: string }[];
-  input: string;
+  answers: { question: string; answer: string }[];
 };
 
-export const generateNextSteps = createServerFn({ method: "POST" })
+export const generateNextQuestion = createServerFn({ method: "POST" })
   .inputValidator((d: AIRequest) => d)
   .handler(async ({ data }: { data: AIRequest }) => {
     const config = getGenAIConfig();
@@ -23,24 +24,45 @@ export const generateNextSteps = createServerFn({ method: "POST" })
 
     const ai = new GoogleGenAI({ apiKey });
 
-    // Format history for Gemini
-    const contents = data.history.map(
-      (msg: { role: string; content: string }) => ({
-        role: msg.role === "model" ? "model" : "user",
-        parts: [{ text: msg.content }],
-      }),
-    );
+    // Build conversation from Q&A history
+    const contents: { role: string; parts: { text: string }[] }[] = [];
+    for (const qa of data.answers) {
+      contents.push({
+        role: "model",
+        parts: [{ text: `Question: ${qa.question}` }],
+      });
+      contents.push({
+        role: "user",
+        parts: [{ text: qa.answer }],
+      });
+    }
 
-    // Add current user input
-    contents.push({ role: "user", parts: [{ text: data.input }] });
+    // Prompt for the next question
+    contents.push({
+      role: "user",
+      parts: [
+        {
+          text:
+            data.answers.length === 0
+              ? "Start the vacation planning process. Ask me the first question."
+              : "Based on my answers so far, ask the next most relevant question.",
+        },
+      ],
+    });
 
     const systemInstruction =
       config.systemInstruction +
-      "\n\nRespond with a JSON object containing two fields:\n" +
-      "1. 'message': A friendly, happy string response.\n" +
-      "2. 'suggestedActions': An array of exactly 3 short, actionable strings representing the best next steps the user could take based on your response. " +
-      "Phrase them as actions, not questions (e.g. 'Explore beach destinations', 'Set a budget range', 'Pick travel dates'). " +
-      "Each action should be specific enough to drive a meaningful follow-up conversation.";
+      "\n\nRespond with a JSON object containing these fields:\n" +
+      "1. 'question': A single, focused question to ask the user.\n" +
+      "2. 'context': (optional) A brief sentence of helpful context—only include this if it genuinely helps the user decide. Do NOT include praise or cheerleading about previous answers.\n" +
+      "3. 'options': An array of 3 to 5 concrete, selectable answer choices. Make them specific and distinct.\n" +
+      "4. 'allowFreeform': boolean, almost always true—set to false only if the question strictly requires one of the given options.\n\n" +
+      "Important rules:\n" +
+      "- Ask ONE question at a time\n" +
+      "- Do NOT praise the user's previous answers (no 'Great choice!' etc.)\n" +
+      "- Consider ALL prior answers when deciding the next question\n" +
+      "- Progress logically through: destination type → specific location → dates → budget → activities → accommodations → travel details\n" +
+      "- Keep options concise (under 8 words each)";
 
     try {
       const response = await ai.models.generateContent({
